@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f1645">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مافيا">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>ليلة مافيا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful game-night host, quick to tap.
+   IDEA: a deck of role cards dealt on a night table.
+   PICTURE: the cards themselves, each with a drawn emblem.
+   COLOUR/TYPE: midnight purple, gold for the good, blood red for mafia; Lalezar + Tajawal.
+   LAYOUT: tabs on top, one column of big tappable cards, bottom sheets for choices. */
+:root{color-scheme:light dark;--bg:light-dark(#efe9f8,#120f22);--card:light-dark(#fff,#1e1a36);--ink:light-dark(#1d1733,#f1edff);--mute:light-dark(#6d6488,#a49cc4);--line:light-dark(#ddd4ee,#2f2950);--gold:#e9b23a;--red:#e0434b;--vio:#7c5cff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Tajawal,system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:linear-gradient(160deg,#2a1d5c,#140f2b 70%);color:#fff;padding:calc(22px + env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) 0;position:relative;overflow:hidden}
+.top h1{font:400 clamp(34px,8vw,48px)/1.05 Lalezar,Tajawal,sans-serif;margin:0;letter-spacing:0}
+.top h1 b{color:var(--red);font-weight:400}
+.top p{margin:4px 0 14px;color:#cfc6f5;font-size:15px}
+.moon{position:absolute;left:18px;top:calc(14px + env(safe-area-inset-top));width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6d8,#f0c95c 60%,#c48f1f);box-shadow:0 0 40px #f0c95c66}
+.moon::after{content:"";position:absolute;inset:-4px -14px 10px 14px;border-radius:50%;background:#1f1645}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;padding:12px 6px;border-radius:14px 14px 0 0;color:#cfc6f5;font-weight:700;min-height:48px}
+.tabs button.on{background:var(--bg);color:var(--ink)}
+main{max-width:760px;margin:0 auto;padding:18px max(4vw,14px)}
+h2{font:400 26px/1.1 Lalezar,Tajawal,sans-serif;margin:22px 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2 small{font:500 14px Tajawal,sans-serif;color:var(--mute)}
+.hint{color:var(--mute);font-size:14px;margin:0 0 10px}
+</style>
+<header class="top">
+  <div class="moon" aria-hidden="true"></div>
+  <h1>ليلة <b>مافيا</b></h1>
+  <p>دفتر الراوي: الأدوار، اللاعبين، وكل ليلة مين اختار مين</p>
+  <nav class="tabs" id="tabs">
+    <button data-t="setup">الأدوار واللاعبين</button>
+    <button data-t="night">الليالي</button>
+    <button data-t="log">السجل</button>
+  </nav>
+</header>
+
+<style>
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.rc{background:var(--card);border-radius:18px;padding:14px 12px 10px;border:2px solid var(--line);text-align:center;position:relative;box-shadow:0 6px 0 var(--line)}
+.rc.good{--tc:var(--gold)}.rc.mafia{--tc:var(--red)}
+.rc .em{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tc)}
+.rc .em svg{width:36px;height:36px}
+.rc .nm{font-weight:800;font-size:17px;display:block;width:100%;padding:2px 0}
+.rc .tm{font-size:13px;color:var(--tc);font-weight:700}
+.cnt{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}
+.cnt button{width:40px;height:40px;border-radius:12px;background:var(--bg);font-size:22px;font-weight:800}
+.cnt b{font-size:22px;min-width:24px}
+.ok{position:absolute;top:8px;inset-inline-start:8px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mute)}
+.ok.full{background:#2fae6a;color:#fff}.ok.over{background:var(--red);color:#fff}
+.add{border:2px dashed var(--line);border-radius:18px;min-height:150px;color:var(--mute);font-weight:700;display:grid;place-items:center;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.in{flex:1 1 200px;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:8px 14px;font-size:16px}
+.btn{min-height:48px;padding:8px 18px;border-radius:14px;background:var(--vio);color:#fff;font-weight:800}
+.btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn.red{background:var(--red)}
+.pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
+.pc{background:var(--card);border-radius:16px;border:2px solid var(--line);padding:10px;display:flex;align-items:center;gap:10px;text-align:start;min-height:64px;width:100%}
+.pc .av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--bg);color:var(--mute)}
+.pc .av svg{width:24px;height:24px}
+.pc.good .av{background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold)}
+.pc.mafia .av{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}
+.pc b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc span{font-size:13px;color:var(--mute)}
+.pc.dead{opacity:.5}.pc.dead b{text-decoration:line-through}
+.empty{padding:22px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:16px}
+.score{display:flex;gap:10px;margin:0 0 6px}
+.score div{flex:1;border-radius:16px;padding:10px 14px;background:var(--card);border:2px solid var(--line)}
+.score b{font:400 30px/1 Lalezar,sans-serif;display:block}
+.score .g b{color:var(--gold)}.score .m b{color:var(--red)}
+</style>
+<main>
+<section id="setup">
+  <div class="score" id="score"></div>
+  <h2>الأدوار <small>اضغط على أي كرت لتعدّل اسمه أو فعله</small></h2>
+  <div class="deck" id="deck"></div>
+  <h2>اللاعبين <small id="pcount"></small></h2>
+  <form class="row" id="addp">
+    <input class="in" id="pname" placeholder="اكتب اسم اللاعب واضغط إضافة" autocomplete="off">
+    <button class="btn">إضافة</button>
+  </form>
+  <div class="pl" id="plist"></div>
+  <div class="row" style="margin-top:16px">
+    <button class="btn ghost" id="deal">وزّع الأدوار عشوائي</button>
+    <button class="btn ghost" id="newg">لعبة جديدة بنفس اللاعبين</button>
+  </div>
+</section>
+
+<style>
+.nbar{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:6px}
+.nbar button{width:48px;height:48px;border-radius:12px;background:var(--bg);font-size:22px;font-weight:800}
+.nbar h3{flex:1;margin:0;text-align:center;font:400 28px/1 Lalezar,sans-serif}
+.nbar .plus{background:var(--vio);color:#fff;width:auto;padding:0 14px;font-size:16px}
+.act{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 12px;margin-top:10px;width:100%;text-align:start;min-height:68px}
+.act .em{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tc)}
+.act .em svg{width:26px;height:26px}
+.act.good{--tc:var(--gold)}.act.mafia{--tc:var(--red)}.act.day{--tc:var(--vio)}
+.act .lb{flex:1;font-weight:700}
+.act .lb small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.chip{padding:6px 14px;border-radius:99px;background:var(--tc);color:#fff;font-weight:800;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.chip.none{background:var(--bg);color:var(--mute);font-weight:600}
+.res{display:inline-block;margin-top:3px;padding:1px 10px;border-radius:99px;font-size:13px;font-weight:800;color:#fff}
+.sun{margin-top:24px}
+.tip{background:color-mix(in srgb,var(--vio) 12%,var(--card));border-radius:14px;padding:10px 14px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:600}
+.tip .btn{min-height:40px;padding:4px 14px}
+textarea.in{width:100%;min-height:80px;margin-top:10px;resize:vertical}
+</style>
+<section id="night" hidden>
+  <div class="nbar">
+    <button id="prev" aria-label="الليلة السابقة">›</button>
+    <h3 id="rtitle"></h3>
+    <button id="next" aria-label="الليلة التالية">‹</button>
+    <button class="plus" id="addr">+ ليلة</button>
+  </div>
+  <h2>الليل <small>اضغط على أي سطر واختار اللاعب</small></h2>
+  <div id="acts"></div>
+  <h2 class="sun">النهار</h2>
+  <div id="day"></div>
+  <textarea class="in" id="note" placeholder="ملاحظات الليلة (مين شكّ بمين، مين دافع...)"></textarea>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" id="delr">احذف هالليلة</button></div>
+</section>
+
+<style>
+.lg{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 16px;margin-top:10px}
+.lg h4{margin:0 0 6px;font:400 22px Lalezar,sans-serif}
+.lg ul{margin:0;padding-inline-start:18px}
+.lg li{margin:2px 0}
+</style>
+<section id="log" hidden><div id="logs"></div></section>
+</main>
+
+<style>
+.sh{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sh[hidden]{display:none}
+.sp{background:var(--bg);width:min(560px,100%);max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40%)}}
+.sp h3{margin:4px 0 12px;font:400 26px/1.1 Lalezar,sans-serif}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.opts button{min-height:52px;border-radius:14px;background:var(--card);border:2px solid var(--line);font-weight:700;padding:6px 10px}
+.opts button.on{background:var(--vio);border-color:var(--vio);color:#fff}
+.opts button.dd{opacity:.5}
+.seg{display:flex;gap:8px;margin:10px 0}
+.seg button{flex:1;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:800}
+.seg .on.g{background:var(--gold);border-color:var(--gold);color:#1d1733}.seg .on.m{background:var(--red);border-color:var(--red);color:#fff}
+.lbl{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.sp .in{width:100%}
+</style>
+<div class="sh" id="sh" hidden><div class="sp" id="sp" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const IC={
+crown:'<path d="M3 18h18M4 15l1.5-9 4.5 4 2-6 2 6 4.5-4L20 15z"/>',
+eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+cross:'<path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z"/>',
+scope:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/>',
+mask:'<path d="M2 16c4 2.5 16 2.5 20 0"/><path d="M5.5 16 7 8c2-1.5 8-1.5 10 0l1.5 8"/><path d="M6.4 12.5c3 1 8.2 1 11.2 0"/>',
+shh:'<circle cx="11" cy="12" r="8.5"/><path d="M8 9.5h.01M14 9.5h.01M8 15h6"/><path d="M11 11v9" stroke-width="3"/>',
+person:'<circle cx="12" cy="7.5" r="4"/><path d="M4 21c1-5 4-7.5 8-7.5s7 2.5 8 7.5"/>',
+star:'<path d="m12 2.5 2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z"/>',
+vote:'<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M7 11a1.5 1.5 0 0 0-3 0v2c0 5 3 8 7.5 8S17 18 17 14v-4"/>',
+skull:'<path d="M12 3C7.5 3 4.5 6 4.5 10.5c0 2.5 1.2 4.2 2.5 5V19h10v-3.5c1.3-.8 2.5-2.5 2.5-5C19.5 6 16.5 3 12 3z"/><circle cx="9" cy="11" r="1.6"/><circle cx="15" cy="11" r="1.6"/><path d="M10 19v-2M14 19v-2"/>'};
+const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.star}</svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const ROLES=()=>[
+{id:'mk',name:'ملك المافيا',team:'mafia',n:1,act:'المافيا اختارت',ic:'crown'},
+{id:'mf',name:'مافيا',team:'mafia',n:2,act:'',ic:'mask'},
+{id:'hs',name:'الهش',team:'mafia',n:1,act:'الهش سكّت',ic:'shh'},
+{id:'sh',name:'الشيخ',team:'good',n:1,act:'الشيخ سأل عن',ic:'eye'},
+{id:'nu',name:'النيرس',team:'good',n:1,act:'النيرس حمت',ic:'cross'},
+{id:'sn',name:'السنايبر',team:'good',n:1,act:'السنايبر قنص',ic:'scope'},
+{id:'gk',name:'ملك الطيبين',team:'good',n:1,act:'ملك الطيبين اختار',ic:'crown'},
+{id:'ci',name:'مواطن',team:'good',n:0,act:'',ic:'person'}];
+const blank=()=>({acts:{},died:[],out:'',note:''});
+let S;
+try{S=JSON.parse(localStorage.getItem('mafia-night'))}catch(e){}
+if(!S||!S.roles)S={roles:ROLES(),players:[],rounds:[blank()],cur:0,tab:'setup'};
+const save=()=>{try{localStorage.setItem('mafia-night',JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const role=id=>S.roles.find(r=>r.id===id);
+const pl=id=>S.players.find(p=>p.id===id);
+const pname=id=>pl(id)?.name||'';
+const deadIn=p=>{for(let i=0;i<S.rounds.length;i++){const r=S.rounds[i];if(r.died.includes(p.id)||r.out===p.id)return i+1}return 0};
+const isDead=p=>p.dead||deadIn(p)>0;
+
+function render(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+  ['setup','night','log'].forEach(t=>$(t).hidden=S.tab!==t);
+  const alive=S.players.filter(p=>!isDead(p));
+  const g=alive.filter(p=>role(p.role)?.team==='good').length,m=alive.filter(p=>role(p.role)?.team==='mafia').length;
+  $('score').innerHTML=`<div class="g"><b>${g}</b>طيبين عايشين</div><div class="m"><b>${m}</b>مافيا عايشين</div>`;
+  const need=S.roles.reduce((a,r)=>a+r.n,0);
+  $('pcount').textContent=`${S.players.length} لاعب · الأدوار المطلوبة ${need}`;
+  $('deck').innerHTML=S.roles.map(r=>{
+    const got=S.players.filter(p=>p.role===r.id).length;
+    const cl=got===r.n&&r.n?'full':got>r.n?'over':'';
+    return `<div class="rc ${r.team}"><span class="ok ${cl}">${got}/${r.n}</span>
+    <button class="nm" data-er="${r.id}"><div class="em">${ic(r.ic)}</div>${esc(r.name)}</button>
+    <div class="tm">${r.team==='mafia'?'مافيا':'طيبين'}</div>
+    <div class="cnt"><button data-dn="${r.id}" aria-label="أقل">−</button><b>${r.n}</b><button data-up="${r.id}" aria-label="أكثر">+</button></div></div>`}).join('')
+    +`<button class="add" id="addrole">+ دور جديد</button>`;
+  $('plist').innerHTML=S.players.length?S.players.map(p=>{
+    const r=role(p.role),d=isDead(p);
+    return `<button class="pc ${r?r.team:''} ${d?'dead':''}" data-p="${p.id}"><span class="av">${r?ic(r.ic):esc(p.name.slice(0,1))}</span>
+    <span><b>${esc(p.name)}</b><span>${r?esc(r.name):'بدون دور'}${d?' · ميت':''}</span></span></button>`}).join('')
+    :'<div class="empty">ما في لاعبين لسا. اكتب الأسماء فوق.</div>';
+  renderNight();renderLog();save();
+}
+
+function renderNight(){
+  if(S.cur>=S.rounds.length)S.cur=S.rounds.length-1;
+  const R=S.rounds[S.cur];
+  $('rtitle').textContent=`الليلة ${S.cur+1}`;
+  $('prev').disabled=S.cur===0;$('next').disabled=S.cur===S.rounds.length-1;
+  $('acts').innerHTML=S.roles.filter(r=>r.act).map(r=>{
+    const t=R.acts[r.id];let extra='';
+    if(r.id==='sh'&&t&&pl(t)){const tr=role(pl(t).role);if(tr)extra=`<span class="res" style="background:${tr.team==='mafia'?'var(--red)':'#2fae6a'}">${tr.team==='mafia'?'مافيا':'مش مافيا'}</span>`}
+    return `<button class="act ${r.team}" data-a="${r.id}"><span class="em">${ic(r.ic)}</span>
+    <span class="lb">${esc(r.act)}<small>${esc(r.name)}</small>${extra}</span>
+    <span class="chip ${t?'':'none'}">${t?esc(pname(t)):'اختر'}</span></button>`}).join('')||'<div class="empty">ما في أدوار إلها فعل بالليل.</div>';
+  const kill=R.acts.mk,save_=R.acts.nu;let tip='';
+  if(kill){tip=kill===save_?`النيرس حمت ${esc(pname(kill))}، ما حدا مات من المافيا`:
+    (R.died.includes(kill)?'':`المافيا اختارت ${esc(pname(kill))} وما انحمى <button class="btn" data-kill="${kill}">سجّله ميت</button>`)}
+  $('day').innerHTML=(tip?`<div class="tip">${tip}</div>`:'')+
+    `<button class="act mafia" data-a="__died"><span class="em">${ic('skull')}</span><span class="lb">مات بالليل<small>ممكن تختار أكثر من واحد</small></span>
+    <span class="chip ${R.died.length?'':'none'}">${R.died.length?esc(R.died.map(pname).join('، ')):'ما حدا'}</span></button>
+    <button class="act day" data-a="__out"><span class="em">${ic('vote')}</span><span class="lb">طلع بالتصويت<small>نتيجة تصويت النهار</small></span>
+    <span class="chip ${R.out?'':'none'}">${R.out?esc(pname(R.out)):'ما حدا'}</span></button>`;
+  $('note').value=R.note||'';
+}
+
+function renderLog(){
+  $('logs').innerHTML=S.rounds.map((R,i)=>{
+    const li=S.roles.filter(r=>r.act&&R.acts[r.id]).map(r=>`<li>${esc(r.act)}: <b>${esc(pname(R.acts[r.id]))}</b></li>`);
+    if(R.died.length)li.push(`<li>مات بالليل: <b>${esc(R.died.map(pname).join('، '))}</b></li>`);
+    if(R.out)li.push(`<li>طلع بالتصويت: <b>${esc(pname(R.out))}</b></li>`);
+    if(R.note)li.push(`<li>${esc(R.note)}</li>`);
+    return `<div class="lg"><h4>الليلة ${i+1}</h4>${li.length?`<ul>${li.join('')}</ul>`:'<span style="color:var(--mute)">لسا ما انكتب إشي</span>'}</div>`}).join('');
+}
+
+const sh=$('sh'),sp=$('sp');
+const close=()=>{sh.hidden=true;sp.innerHTML=''};
+sh.addEventListener('click',e=>{if(e.target===sh)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+function open(html,bind){sp.innerHTML=html;sh.hidden=false;bind&&bind();const f=sp.querySelector('input,button');f&&f.focus()}
+
+function pick(title,sel,multi,done){
+  const list=[...S.players].sort((a,b)=>isDead(a)-isDead(b));
+  const draw=()=>open(`<h3>${esc(title)}</h3>${list.length?'':'<p class="hint">ضيف لاعبين أول من صفحة الأدوار واللاعبين.</p>'}
+    <div class="opts">${list.map(p=>`<button data-o="${p.id}" class="${sel.includes(p.id)?'on':''} ${isDead(p)?'dd':''}">${esc(p.name)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:14px"><button class="btn ghost" id="clr">ولا حدا</button>${multi?'<button class="btn" id="dn">تمام</button>':''}</div>`,()=>{
+    sp.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const id=b.dataset.o;
+      if(multi){sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id];draw()}else{done([id]);close()}});
+    $('clr').onclick=()=>{done([]);close()};
+    if(multi)$('dn').onclick=()=>{done(sel);close()};
+  });
+  draw();
+}
+
+function editRole(r){
+  const isNew=!r;r=r||{id:uid(),name:'',team:'good',n:1,act:'',ic:'star'};let team=r.team;
+  open(`<h3>${isNew?'دور جديد':'تعديل الدور'}</h3>
+  <label class="lbl" for="rn">اسم الدور</label><input class="in" id="rn" value="${esc(r.name)}" placeholder="مثلاً: المحقق">
+  <label class="lbl" for="ra">شو بيعمل بالليل؟ (فاضي إذا ما إله فعل)</label><input class="in" id="ra" value="${esc(r.act)}" placeholder="مثلاً: المحقق فتّش">
+  <span class="lbl">الفريق</span><div class="seg"><button data-tm="good" class="g">طيبين</button><button data-tm="mafia" class="m">مافيا</button></div>
+  <div class="row"><button class="btn" id="rs">حفظ</button>${isNew?'':'<button class="btn red" id="rd">احذف الدور</button>'}</div>`,()=>{
+    const seg=()=>sp.querySelectorAll('[data-tm]').forEach(b=>b.classList.toggle('on',b.dataset.tm===team));seg();
+    sp.querySelectorAll('[data-tm]').forEach(b=>b.onclick=()=>{team=b.dataset.tm;seg()});
+    $('rs').onclick=()=>{const n=$('rn').value.trim();if(!n){$('rn').focus();return}
+      Object.assign(r,{name:n,act:$('ra').value.trim(),team});if(isNew)S.roles.push(r);close();render()};
+    if(!isNew)$('rd').onclick=()=>{S.roles=S.roles.filter(x=>x!==r);S.players.forEach(p=>{if(p.role===r.id)p.role=''});close();render()};
+  });
+}
+
+function editPlayer(p){
+  open(`<h3>${esc(p.name)}</h3>
+  <label class="lbl" for="pn">الاسم</label><input class="in" id="pn" value="${esc(p.name)}">
+  <span class="lbl">الدور</span><div class="opts">${S.roles.map(r=>`<button data-r="${r.id}" class="${p.role===r.id?'on':''}">${esc(r.name)}</button>`).join('')}</div>
+  <p class="hint" style="margin-top:12px">${deadIn(p)?`مات بالليلة ${deadIn(p)} (حسب الليالي)`:p.dead?'معلّم ميت يدوياً':'عايش'}</p>
+  <div class="row"><button class="btn" id="ps">حفظ</button>${deadIn(p)?'':`<button class="btn ghost" id="pk">${p.dead?'رجّعه عايش':'علّمه ميت'}</button>`}<button class="btn red" id="pd">احذف</button></div>`,()=>{
+    sp.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{p.role=p.role===b.dataset.r?'':b.dataset.r;sp.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x.dataset.r===p.role))});
+    $('ps').onclick=()=>{p.name=$('pn').value.trim()||p.name;close();render()};
+    if($('pk'))$('pk').onclick=()=>{p.dead=!p.dead;close();render()};
+    $('pd').onclick=()=>{S.players=S.players.filter(x=>x!==p);S.rounds.forEach(R=>{for(const k in R.acts)if(R.acts[k]===p.id)delete R.acts[k];R.died=R.died.filter(x=>x!==p.id);if(R.out===p.id)R.out=''});close();render()};
+  });
+}
+
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){S.tab=b.dataset.t;render()}};
+$('deck').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='addrole')return editRole();
+  if(b.dataset.er)return editRole(role(b.dataset.er));
+  if(b.dataset.up){role(b.dataset.up).n++;render()}
+  if(b.dataset.dn){const r=role(b.dataset.dn);r.n=Math.max(0,r.n-1);render()}};
+$('addp').onsubmit=e=>{e.preventDefault();const v=$('pname').value.trim();if(!v)return;
+  v.split(/[،,\n]/).map(s=>s.trim()).filter(Boolean).forEach(n=>S.players.push({id:uid(),name:n,role:'',dead:false}));
+  $('pname').value='';render();$('pname').focus()};
+$('plist').onclick=e=>{const b=e.target.closest('[data-p]');if(b)editPlayer(pl(b.dataset.p))};
+$('deal').onclick=()=>{
+  const bag=[];S.roles.forEach(r=>{if(r.id!=='ci')for(let i=0;i<r.n;i++)bag.push(r.id)});
+  const ci=S.roles.find(r=>r.id==='ci')||S.roles.find(r=>r.team==='good'&&!r.act);
+  const ps=[...S.players].sort(()=>Math.random()-.5);
+  ps.forEach((p,i)=>p.role=bag[i]||(ci?ci.id:''));render()};
+$('newg').onclick=()=>{open(`<h3>لعبة جديدة؟</h3><p>رح نمسح الليالي والأدوار ونخلي أسماء اللاعبين.</p><div class="row"><button class="btn red" id="y">ابدأ من جديد</button><button class="btn ghost" id="n">لا</button></div>`,()=>{
+  $('y').onclick=()=>{S.rounds=[blank()];S.cur=0;S.players.forEach(p=>{p.role='';p.dead=false});close();render()};$('n').onclick=close})};
+$('prev').onclick=()=>{S.cur--;render()};
+$('next').onclick=()=>{S.cur++;render()};
+$('addr').onclick=()=>{S.rounds.push(blank());S.cur=S.rounds.length-1;render()};
+$('delr').onclick=()=>{open(`<h3>تحذف الليلة ${S.cur+1}؟</h3><div class="row"><button class="btn red" id="y">احذف</button><button class="btn ghost" id="n">لا</button></div>`,()=>{
+  $('y').onclick=()=>{S.rounds.splice(S.cur,1);if(!S.rounds.length)S.rounds=[blank()];S.cur=Math.max(0,S.cur-1);close();render()};$('n').onclick=close})};
+$('note').oninput=e=>{S.rounds[S.cur].note=e.target.value;save()};
+$('note').onchange=()=>renderLog();
+document.getElementById('night').addEventListener('click',e=>{
+  const R=S.rounds[S.cur];const k=e.target.closest('[data-kill]');
+  if(k){R.died=[...new Set([...R.died,k.dataset.kill])];return render()}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='__died')return pick('مين مات بالليل؟',R.died,true,v=>{R.died=v;render()});
+  if(a==='__out')return pick('مين طلع بالتصويت؟',R.out?[R.out]:[],false,v=>{R.out=v[0]||'';render()});
+  const r=role(a);pick(r.act,R.acts[a]?[R.acts[a]]:[],false,v=>{if(v[0])R.acts[a]=v[0];else delete R.acts[a];render()});
+});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
